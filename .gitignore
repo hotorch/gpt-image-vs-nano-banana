@@ -1,0 +1,29 @@
+# 시크릿 (중요!)
+.env
+.env.local
+*.key
+
+# 실행 결과물 (용량 커질 수 있음)
+outputs/
+*.png
+*.jpg
+*.jpeg
+!examples/**/*.png
+!examples/**/*.jpg
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
