@@ -47,10 +47,15 @@ def case_output_dir(case_id: str, model_dir_name: str) -> Path:
 
 
 def resolve_reference_images(case: dict) -> list[Path]:
-    """i2i용 레퍼런스 이미지 경로들을 절대경로로 해석.
+    """i2i용 레퍼런스 이미지 경로들을 절대경로로 해석합니다.
 
-    config에 적힌 경로가 상대경로면 PROJECT_ROOT 기준으로 변환.
-    절대경로면 그대로 사용. reference_images가 비어있으면 빈 리스트.
+    반환 리스트의 길이가 각 러너의 동작 모드를 결정합니다:
+      - 길이 0: t2i (텍스트→이미지). 레퍼런스 없음.
+      - 길이 1: 단일 레퍼런스 i2i. 스타일 전이/편집 용도.
+      - 길이 2+: 멀티 레퍼런스 i2i. "주체 1장 + 스타일 샘플 N장" 조합 등.
+
+    config에 적힌 경로가 상대경로면 PROJECT_ROOT 기준으로 변환하고,
+    절대경로면 그대로 사용합니다. 파일이 없으면 FileNotFoundError를 냅니다.
     """
     refs = case.get("reference_images") or []
     resolved: list[Path] = []

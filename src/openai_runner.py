@@ -102,11 +102,19 @@ def run_case(case: dict, config: dict, *, force: bool = False) -> dict:
             start = time.time()
 
             if is_i2i:
-                # 이미지 편집(i2i): images.edit 엔드포인트
-                # 파일 핸들 open/close 수동 관리 (SDK가 list도 받음)
+                # 이미지 편집(i2i) — images.edit 엔드포인트 사용.
+                # 레퍼런스 이미지 장수에 따라 image 파라미터 자료형이 달라집니다.
+                #   - 1장: 파일 핸들 단일 객체 (open_files[0])
+                #   - 2장 이상: 파일 핸들 리스트 ([open_files[0], open_files[1], ...])
+                # OpenAI SDK가 두 형태 모두를 지원하지만, 단일/리스트를 잘못 쓰면
+                # 400 에러가 발생하므로 len() 기준으로 명시적으로 분기합니다.
+                # ※ 경험적으로 5장 이상 × 1536x1024 조합은 페이로드 제한에 걸립니다.
                 open_files = [p.open("rb") for p in ref_paths]
                 try:
-                    image_arg = open_files[0] if len(open_files) == 1 else open_files
+                    if len(open_files) == 1:
+                        image_arg = open_files[0]  # 단일 레퍼런스
+                    else:
+                        image_arg = open_files  # 멀티 레퍼런스
                     response = client.images.edit(
                         model=model_id,
                         image=image_arg,
@@ -115,10 +123,12 @@ def run_case(case: dict, config: dict, *, force: bool = False) -> dict:
                         n=1,
                     )
                 finally:
+                    # 예외 발생 여부와 무관하게 파일 핸들은 반드시 닫습니다.
                     for fh in open_files:
                         fh.close()
             else:
-                # 텍스트→이미지(t2i): images.generate 엔드포인트
+                # 텍스트→이미지(t2i) — images.generate 엔드포인트.
+                # reference_images가 비어있으면 이 분기를 탑니다.
                 response = client.images.generate(
                     model=model_id,
                     prompt=prompt,

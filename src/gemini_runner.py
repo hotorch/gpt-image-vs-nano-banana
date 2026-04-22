@@ -124,7 +124,14 @@ def run_case(case: dict, config: dict, model_key: str, *, force: bool = False) -
     safety_flags: list[str] = []
     latency = 0.0
 
-    # Gemini는 contents에 텍스트 + 이미지(PIL)를 한 배열에 섞어 넣는다
+    # Gemini SDK는 contents 배열에 텍스트와 이미지(PIL)를 순서대로 섞어 전달합니다.
+    # OpenAI와 달리 "단일/멀티"를 구분하는 별도 자료형 분기가 필요 없습니다.
+    # 아래 한 루프로 3가지 케이스(t2i / 단일 i2i / 멀티 i2i) 모두 처리됩니다.
+    #   - t2i:         contents = [prompt]
+    #   - 단일 i2i:    contents = [prompt, PIL.Image]
+    #   - 멀티 i2i:    contents = [prompt, PIL.Image, PIL.Image, ...]
+    # 주의: 레퍼런스 순서가 결과 품질에 영향을 줍니다. config의 reference_images
+    #       배열 첫 번째에 가장 중요한 주체(인물 등)를 두는 것을 권장합니다.
     contents: list = [prompt]
     for p in ref_paths:
         contents.append(Image.open(str(p)))
